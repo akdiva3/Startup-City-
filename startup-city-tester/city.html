@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Startup City – AI agents test your product</title>
+<meta name="claude:search" content="Prototype of a 3D virtual city where startups lease buildings and AI agents with different skills (customer, QA, marketing, sales, sustainability) visit them. Tap a building to see a live agent feed, scores, and ask the agents questions. Looks like a small low-poly night town with a dashboard below.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f1f7;--panel:#ffffff;--ink:#1d1b2e;--mute:#6b6880;--line:#dcd8e8;--accent:#5b3df5;--sky:#c9c3ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12101f;--panel:#1c1930;--ink:#efecfa;--mute:#9a96b5;--line:#322e4f;--accent:#8f7bff;--sky:#1a1736}}
+:root[data-theme="dark"]{--bg:#12101f;--panel:#1c1930;--ink:#efecfa;--mute:#9a96b5;--line:#322e4f;--accent:#8f7bff;--sky:#1a1736}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Sora,system-ui,sans-serif;font-size:14px;display:flex;flex-direction:column;overflow:hidden}
+#stage{position:relative;flex:0 0 46%;min-height:230px;background:var(--sky)}
+#stage canvas{display:block;width:100%;height:100%;touch-action:none}
+#enter{position:absolute;right:12px;top:12px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;font-size:13px;padding:8px 14px;border-radius:99px}
+#hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mute);background:var(--panel);padding:4px 10px;border-radius:99px;border:1px solid var(--line)}
+#panel{flex:1;overflow-y:auto;padding:14px 16px 24px;background:var(--panel);border-top:1px solid var(--line)}
+h1{font-size:19px;margin:0 0 2px}
+.sub{color:var(--mute);margin:0 0 12px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:8px}
+.tabs button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--ink);padding:6px 12px;border-radius:99px;font:inherit;font-size:13px}
+.tabs button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px;margin:10px 0}
+.bar{font-size:12px;color:var(--mute)}
+.bar i{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}
+.bar i b{display:block;height:100%;background:var(--accent);transition:width .6s}
+h2{font-size:14px;margin:16px 0 6px}
+#sum{margin:0;line-height:1.5}
+#feed{list-style:none;margin:0;padding:0;max-height:170px;overflow-y:auto}
+#feed li{padding:7px 0;border-bottom:1px solid var(--line);line-height:1.4}
+#feed li span{font-weight:600}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}
+.chips button{flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--ink);padding:5px 10px;border-radius:99px;font:inherit;font-size:12px}
+.chips button[aria-pressed=true]{border-color:var(--accent);color:var(--accent);font-weight:600}
+.ask{display:flex;gap:6px}
+.ask input{flex:1;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+.ask button{padding:10px 14px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600}
+#chat{margin-top:10px;display:flex;flex-direction:column;gap:6px}
+.m{padding:8px 10px;border-radius:10px;max-width:92%;line-height:1.45}
+.m.q{align-self:flex-end;background:var(--accent);color:#fff}
+.m.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.note{font-size:12px;color:var(--mute);margin-top:14px}
+#intro{position:fixed;inset:0;display:flex;align-items:flex-end;pointer-events:none;background:linear-gradient(to bottom,transparent 22%,var(--panel) 58%);transition:opacity .6s,visibility .6s;z-index:20;padding-bottom:env(safe-area-inset-bottom,0px)}
+#intro.hide{opacity:0;visibility:hidden}
+.card{pointer-events:auto;padding:22px 20px 26px;width:100%}
+.badge{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--accent);border:1px solid var(--accent);padding:3px 10px;border-radius:99px}
+.card h1{font-size:36px;line-height:1.05;margin:12px 0 8px}
+.card p{margin:0 0 14px;line-height:1.5;color:var(--mute)}
+.st{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:8px}
+.st li{display:flex;gap:10px;align-items:center}
+.st b{flex:0 0 26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:13px}
+#start{width:100%;padding:14px;border:0;border-radius:12px;background:var(--accent);color:#fff;font:inherit;font-weight:700;font-size:16px}
+details{margin-top:16px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+summary{font-weight:600;cursor:pointer}
+details input{width:100%;margin-top:8px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit}
+#claimGo,#nwGen,#nwAdd{margin-top:10px;width:100%;padding:11px;border:0;border-radius:10px;background:var(--accent);color:#fff;font:inherit;font-weight:600}
+#nwCmd{display:block;margin-top:8px;padding:10px;border-radius:10px;background:var(--bg);border:1px dashed var(--line);font-size:13px;word-break:break-word}
+#nwSt{font-size:12px;color:var(--mute);margin:8px 0 0}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<div id="stage"><button id="enter">Andar jao</button><div id="hint">Drag to rotate. Tap a building.</div></div>
+<div id="panel">
+  <h1 id="bn"></h1>
+  <p class="sub" id="bt"></p>
+  <div class="tabs" id="tabs" role="group" aria-label="Buildings"></div>
+  <div class="row" id="scores"></div>
+  <h2>Summary</h2>
+  <p id="sum"></p>
+  <h2>Live agent feed</h2>
+  <ul id="feed"></ul>
+  <h2>Ask the agents</h2>
+  <div class="chips" id="chips" role="group" aria-label="Choose agent"></div>
+  <div class="ask"><input id="q" placeholder="e.g. Pricing page pe tum kyun ruke?" aria-label="Your question"><button id="go">Ask</button></div>
+  <div id="chat"></div>
+  <details id="nuwa"><summary>Nuwa Lab: kisi ki soch wala advisor agent</summary><p class="note" style="margin:8px 0 0">Step 1: naam likho, command copy karke Claude me chalao (huashu-nuwa skill on ho). Ye lamba research hai aur kharcha kar sakta hai. Step 2: jo perspective bane, uska ek line summary neeche daal ke advisor agent jodo.</p><input id="nwName" placeholder="Kis insaan ki soch? (naam)" aria-label="Person name"><button id="nwGen">Command banao</button><code id="nwCmd" hidden></code><input id="nwAn" placeholder="Advisor ka naam (max 10 akshar)" maxlength="10" aria-label="Advisor name"><input id="nwAs" placeholder="Perspective ka ek line summary" aria-label="Perspective summary"><button id="nwAdd">Advisor agent jodo</button><p id="nwSt"></p></details>
+  <details id="claim"><summary>+ Apna startup is building me lagao</summary><input id="cn" placeholder="Startup ka naam" maxlength="16" aria-label="Startup name"><input id="ct" placeholder="Ek line me pitch" aria-label="Pitch"><input id="cu" placeholder="Product URL (optional)" aria-label="Product URL"><input id="cv" placeholder="Verify token (asli site ke liye)" aria-label="Verify token"><button id="claimGo">Building me lagao</button><p id="runSt" class="note"></p></details>
+  <p class="note">Prototype: agent activity and answers are simulated. In the real product, agents browse your actual product and answer from what they saw.</p>
+</div>
+<div id="intro"><div class="card"><span class="badge">MVP prototype</span><h1>Startup City</h1><p>Apna startup ek building me rakho. AI agents aayenge, product try karenge, aur tumhe real-time feedback denge.</p><ul class="st"><li><b>1</b>Apni building (plot) lo</li><li><b>2</b>AI agents visit karke test karte hain</li><li><b>3</b>Dashboard me summary dekho, sawaal poochho</li></ul><button id="start">City me jao \u2192</button></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+var BL=[
+ {n:'Chai Lab',t:'Organic chai subscription',c:0xe8a33d,x:-7,z:-5,h:4.5,s:[72,58,66,61]},
+ {n:'FitLoop',t:'AI home-workout app',c:0x2fb6a0,x:6,z:-6,h:6.5,s:[64,70,59,75]},
+ {n:'KhataKit',t:'Billing tool for small shops',c:0xe5624f,x:-8,z:5,h:5.5,s:[55,81,72,48]},
+ {n:'GreenCart',t:'Eco groceries, 30-min delivery',c:0x6ac259,x:5,z:6,h:3.8,s:[77,52,63,69]},
+ {n:'LearnNest',t:'Tutoring marketplace',c:0x7b6cf0,x:0,z:0,h:7.5,s:[69,66,74,57]}
+];
+var CATS=['UX','Pricing','Trust','Marketing'];
+var AG=[
+ {n:'Riya',r:'Customer',c:0xff7a9c,e:['tried signing up and finished in under a minute at {b}','hesitated at the price on {b} for a few seconds','liked how {b} explains the benefit on the first screen'],a:['I felt unsure about the price at {b}. A clear "what you get" line next to it would help.','Signup was smooth, but I did not know what happens after I pay.']},
+ {n:'Dev',r:'QA tester',c:0x4aa8ff,e:['found a slow-loading image on {b} (3.2s on mobile)','tested the checkout flow at {b}: one broken back-button','no bugs on the {b} contact form'],a:['The back button at checkout resets the cart. Easy fix, but it will cost you sales.','Mobile load is slow because of one large image. Compress it and you gain about 2 seconds.']},
+ {n:'Meera',r:'Marketer',c:0xffc13b,e:['read the {b} headline: clear, but no proof or numbers','compared {b} ad copy with two competitors','suggested a testimonial block on {b} home page'],a:['Your headline says what you do but not why you. Add one number or customer name.','I would test two ad angles: save time vs save money. Right now both are mixed.']},
+ {n:'Arjun',r:'Sales',c:0x8de08a,e:['asked {b} three objection questions; two had weak answers','tried to negotiate a discount at {b}','left {b} without a clear next step offered'],a:['Buyers will ask "why not the cheaper option?" and your page has no answer yet. Add a comparison.','I left without a demo or trial option. Give a visible next step.']},
+ {n:'Eco',r:'Sustainability',c:0x35c9a8,e:['checked packaging claims at {b}','looked for a carbon or sourcing statement at {b}: none found','praised the refill option at {b}'],a:['Your eco claims have no proof. One certification or number would make them believable.','Packaging is the biggest gap. Even a short sourcing note would add trust.']}
+,
+ {n:'Zoya',r:'Planner',c:0xff8a3d,e:['broke the {b} launch into a 5-step plan','listed the next 3 tests to run on {b}','ordered fixes for {b} by impact vs effort'],a:['Plan for {b}: 1) fix the checkout bug, 2) add proof to the headline, 3) re-test with the customer agent. Simulated answer.','I would fix the cheapest high-impact item first, then re-run the QA agent on {b} to confirm.']}
+];
+var sel=0,chosen=0,agentSel=0;
+var feeds=BL.map(function(){return[]});
+var sums=['Strong first impression, slight friction at checkout.','Great value, but users want proof before they trust it.','Pricing is attractive. Onboarding needs a clearer first step.','Good story, weak evidence behind eco claims.','Wide appeal. Needs a clearer difference from competitors.'];
+
+/* UI */
+var $=function(i){return document.getElementById(i)};
+function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})}
+function renderTabs(){var h='';BL.forEach(function(b,i){h+='<button aria-pressed="'+(i==sel)+'" data-i="'+i+'">'+esc(b.n)+'</button>'});$('tabs').innerHTML=h;
+ [].forEach.call($('tabs').children,function(el){el.onclick=function(){select(+el.dataset.i)}})}
+function renderScores(){var h='';CATS.forEach(function(c,i){var v=Math.round(BL[sel].s[i]);h+='<div class="bar">'+c+' '+v+'/100<i><b style="width:'+v+'%"></b></i></div>'});$('scores').innerHTML=h}
+function renderFeed(){var f=feeds[sel];$('feed').innerHTML=f.length?f.map(function(e){return'<li><span>'+esc(e.a)+'</span> '+esc(e.t)+'</li>'}).join(''):'<li>Waiting for the first agent to arrive.</li>'}
+function renderHead(){$('bn').textContent=BL[sel].n;$('bt').textContent=BL[sel].t+(BL[sel].url?' \u00B7 '+BL[sel].url:'');$('sum').textContent=sums[sel];renderTabs();renderScores();renderFeed()}
+function select(i){sel=i;renderHead();$('chat').innerHTML='';if(inMode&&IN)themeIn(i)}
+function renderChips(){var h='';AG.forEach(function(a,i){h+='<button aria-pressed="'+(i==agentSel)+'" data-i="'+i+'">'+a.n+' · '+a.r+'</button>'});$('chips').innerHTML=h;
+ [].forEach.call($('chips').children,function(el){el.onclick=function(){agentSel=+el.dataset.i;renderChips()}})}
+function say(a,q,ans){$('chat').insertAdjacentHTML('beforeend','<div class="m q">'+esc(q)+'</div><div class="m a"><b>'+esc(a.n)+'</b>: '+esc(ans)+'</div>');var p=$('panel');p.scrollTop=p.scrollHeight}
+function ask(){var q=$('q').value.trim();if(!q)return;var a=AG[agentSel],b=BL[sel];$('q').value='';
+ if(b.runId&&API){fetch('/api/runs/'+b.runId+'/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({agent:a.n,question:q})}).then(function(r){return r.json()}).then(function(d){say(a,q,d.answer||d.detail||'Jawab nahi mila.')}).catch(function(){say(a,q,'Server se jawab nahi aaya.')});return}
+ say(a,q,a.a[Math.floor(Math.random()*a.a.length)].replace('{b}',b.n))}
+$('go').onclick=ask;$('q').onkeydown=function(e){if(e.key==='Enter')ask()};
+
+/* 3D */
+var stage=$('stage'),W=stage.clientWidth,H=stage.clientHeight;
+var scene=new THREE.Scene();
+var dark=matchMedia('(prefers-color-scheme:dark)').matches;
+var skc=document.createElement('canvas');skc.width=4;skc.height=256;var skx=skc.getContext('2d'),sg=skx.createLinearGradient(0,0,0,256);sg.addColorStop(0,'#a8c8e6');sg.addColorStop(.6,'#e6eef0');sg.addColorStop(1,'#f6ecd9');skx.fillStyle=sg;skx.fillRect(0,0,4,256);scene.background=new THREE.CanvasTexture(skc);
+scene.fog=new THREE.Fog(0xe9eef0,32,85);
+var cam=new THREE.PerspectiveCamera(50,W/H,.1,100);
+var ren=new THREE.WebGLRenderer({antialias:true});
+ren.setSize(W,H);ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;stage.appendChild(ren.domElement);
+scene.add(new THREE.HemisphereLight(0xfff6e8,0xb9a98f,1));
+var sun=new THREE.DirectionalLight(0xfff1d6,.8);sun.position.set(10,16,8);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);var sc=sun.shadow.camera;sc.left=-20;sc.right=20;sc.top=20;sc.bottom=-20;sc.far=60;scene.add(sun);
+var pc=document.createElement('canvas');pc.width=pc.height=256;var pxx=pc.getContext('2d');pxx.fillStyle='#8c97a2';pxx.fillRect(0,0,256,256);for(var r=0;r<8;r++)for(var c=0;c<4;c++){var ox=(r%2)*32;pxx.fillStyle='hsl(212,'+(8+Math.random()*6)+'%,'+(60+Math.random()*12)+'%)';pxx.fillRect(c*64+ox+2,r*32+2,60,28)}var pt=new THREE.CanvasTexture(pc);pt.wrapS=pt.wrapT=THREE.RepeatWrapping;pt.repeat.set(8,8);
+var ground=new THREE.Mesh(new THREE.CircleGeometry(95,48),new THREE.MeshStandardMaterial({color:0xd4e3c6,roughness:1}));
+ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+pt.repeat.set(4,18);
+function flat(w,h,mat,x,y,z){var m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m}
+flat(9,52,new THREE.MeshStandardMaterial({map:pt,roughness:1}),0,.01,0);
+var ac=document.createElement('canvas');ac.width=64;ac.height=256;var ax=ac.getContext('2d');ax.fillStyle='#4a4d58';ax.fillRect(0,0,64,256);for(var q=0;q<400;q++){ax.fillStyle=q%2?'rgba(255,255,255,.06)':'rgba(0,0,0,.08)';ax.fillRect(Math.random()*64,Math.random()*256,2,2)}ax.fillStyle='#f3eee0';for(var y0=0;y0<256;y0+=64)ax.fillRect(30,y0+8,4,32);
+var at=new THREE.CanvasTexture(ac);at.wrapS=at.wrapT=THREE.RepeatWrapping;at.repeat.set(1,6);
+flat(2.4,52,new THREE.MeshStandardMaterial({map:at,roughness:.95}),0,.02,0);
+[-1,1].forEach(function(s){var kb=new THREE.Mesh(new THREE.BoxGeometry(.14,.12,52),new THREE.MeshStandardMaterial({color:0xcfcfd6}));kb.position.set(s*1.27,.06,0);kb.receiveShadow=true;scene.add(kb)});
+var PX=[0xdbe9df,0xf1ddcb,0xf4ecd8,0xcfe3d6,0xf0d3cc];
+for(var q=0;q<26;q++){var hh=5+Math.random()*9,fb=new THREE.Mesh(new THREE.BoxGeometry(4+Math.random()*3,hh,4+Math.random()*3),new THREE.MeshLambertMaterial({color:PX[q%5]}));fb.position.set((q%2?1:-1)*(11+Math.random()*30),hh/2,-45+Math.random()*90);scene.add(fb)}
+[[-3,-29,12],[4,-31,9],[-4,29,10],[3,32,13]].forEach(function(e,q){var eb=new THREE.Mesh(new THREE.BoxGeometry(7,e[2],5),new THREE.MeshLambertMaterial({color:PX[q%5]}));eb.position.set(e[0],e[2]/2,e[1]);scene.add(eb)});
+for(var q=0;q<34;q++){var tx=(Math.random()<.5?-1:1)*(10+Math.random()*34),tz=-48+Math.random()*96;tree(tx,tz,1.6+Math.random()*1.2)}
+
+
+function label(text){var c=document.createElement('canvas');c.width=256;c.height=64;var x=c.getContext('2d');
+ x.fillStyle='rgba(20,16,40,.82)';x.fillRect(0,0,256,64);x.fillStyle='#fff';x.font='bold 30px Sora,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(text,128,34);
+ var s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));s.scale.set(4,1,1);return s}
+var PAL=[0x9fd8c0,0xf3c9a8,0xf6e6c8,0xa8dcc6,0xf1b8b0],PI2=Math.PI/2,POS=[[-5,-8,PI2],[-5,-1.5,PI2],[-5,5,PI2],[5,-6,-PI2],[5,1,-PI2]];
+BL.forEach(function(b,i){b.c=PAL[i];b.x=POS[i][0];b.z=POS[i][1];b.ry=POS[i][2]});
+var rc=document.createElement('canvas');rc.width=128;rc.height=32;var rx=rc.getContext('2d');rx.strokeStyle='#1f5a45';rx.lineWidth=3;rx.strokeRect(1,1,126,30);for(var k=8;k<128;k+=10){rx.beginPath();rx.moveTo(k,2);rx.lineTo(k,30);rx.stroke()}for(var k=18;k<128;k+=40){rx.beginPath();rx.arc(k,16,8,0,6.28);rx.stroke()}
+var railM=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(rc),transparent:true,alphaTest:.4,side:THREE.DoubleSide});
+var meshes=[];
+function facade(b,h,shop){var cv=document.createElement('canvas'),cols=4,rows=Math.max(1,Math.round(h/1.2));cv.width=256;cv.height=Math.round(256*h/3.2);var x=cv.getContext('2d');
+ var base=new THREE.Color(b.c).lerp(new THREE.Color(0xffffff),.2).getStyle();x.fillStyle=shop?'#3a3556':base;x.fillRect(0,0,256,cv.height);
+ var cw=256/cols,ch=cv.height/rows;
+ for(var r=0;r<rows;r++){x.fillStyle='rgba(0,0,0,.18)';x.fillRect(0,r*ch,256,3);
+  for(var c=0;c<cols;c++){var wx=c*cw+cw*.22,wy=r*ch+ch*.14,ww=cw*.56,wh=ch*.72;
+   if(shop){var gr=x.createLinearGradient(0,0,0,cv.height);gr.addColorStop(0,'#ffe9b0');gr.addColorStop(1,'#ffc86b');x.fillStyle=gr;x.fillRect(c*cw+6,6,cw-12,cv.height-12);x.fillStyle='rgba(58,53,86,.9)';x.fillRect(c*cw+cw/2-2,6,4,cv.height-12);continue}
+   x.fillStyle='rgba(255,255,255,.92)';x.fillRect(wx-4,wy-4,ww+8,wh+8);
+   if(Math.random()<.25){x.fillStyle='#ffe3a0'}else{var g2=x.createLinearGradient(0,wy,0,wy+wh);g2.addColorStop(0,'#5f7ab0');g2.addColorStop(1,'#26324f');x.fillStyle=g2}
+   x.fillRect(wx,wy,ww,wh);x.fillStyle='rgba(255,255,255,.18)';x.fillRect(wx,wy,ww*.3,wh);x.fillStyle='rgba(0,0,0,.4)';x.fillRect(wx+ww/2-1,wy,2,wh)}}
+ var t=new THREE.CanvasTexture(cv);t.anisotropy=4;return new THREE.MeshStandardMaterial({map:t,roughness:.75,metalness:.05})}
+function part(g,geo,mat,x,y,z,i){var m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;if(i!==undefined){m.userData.i=i;meshes.push(m)}g.add(m);return m}
+BL.forEach(function(b,i){
+ var g=new THREE.Group(),dk=new THREE.MeshStandardMaterial({color:0x2b2745,roughness:.9}),gy=new THREE.MeshStandardMaterial({color:0x8d8aa3,roughness:.9});
+ var tw=3.2,ph=1.2,th2=b.h-ph;
+ var shop=facade(b,ph,true),tower=facade(b,th2,false);
+ part(g,new THREE.BoxGeometry(4,ph,4),[shop,shop,dk,dk,shop,shop],0,ph/2,0,i);
+ part(g,new THREE.BoxGeometry(4.2,.12,4.2),gy,0,ph+.06,0,i);
+ var body=part(g,new THREE.BoxGeometry(tw,th2,tw),[tower,tower,dk,dk,tower,tower],0,ph+th2/2,0,i);
+ var top=b.h;
+ if(b.h>5.2){var tt=b.h*.18;part(g,new THREE.BoxGeometry(2.3,tt,2.3),[tower,tower,dk,dk,tower,tower],0,b.h+tt/2,0,i);top=b.h+tt}
+ part(g,new THREE.BoxGeometry(tw+.3,.2,tw+.3),gy,0,top+.1,0,i);
+ var pw=tw+.3;[[0,pw/2-.05,pw,.12],[0,-pw/2+.05,pw,.12],[pw/2-.05,0,.12,pw],[-pw/2+.05,0,.12,pw]].forEach(function(p){part(g,new THREE.BoxGeometry(p[2],.35,p[3]),gy,p[0],top+.35,p[1])});
+ part(g,new THREE.BoxGeometry(.8,.5,.6),gy,-.8,top+.45,-.6);part(g,new THREE.BoxGeometry(.6,.4,.6),gy,.6,top+.4,.5);
+ part(g,new THREE.CylinderGeometry(.35,.35,.7,12),new THREE.MeshStandardMaterial({color:0xa86a4a}),.8,top+.65,-.7);
+ part(g,new THREE.CylinderGeometry(.03,.03,1.4,6),dk,-.9,top+1.1,.8);
+ part(g,new THREE.PlaneGeometry(.9,1),new THREE.MeshBasicMaterial({color:0x1d1b2e}),0,.55,2.01);
+ var aw=part(g,new THREE.BoxGeometry(3.8,.08,.9),new THREE.MeshStandardMaterial({color:0x2f8a63,roughness:.7}),0,1.1,2.4);aw.rotation.x=.35;
+ part(g,new THREE.BoxGeometry(2.2,.1,1.2),gy,0,.05,2.6);
+ for(var fy=ph+1;fy<top-1.2;fy+=2.4){part(g,new THREE.BoxGeometry(1.9,.08,.55),gy,0,fy,tw/2+.27);var rl=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.5),railM);rl.position.set(0,fy+.29,tw/2+.54);g.add(rl)}
+ var rm=new THREE.MeshStandardMaterial({color:0xc0714f,roughness:.8}),wm=new THREE.MeshStandardMaterial({color:new THREE.Color(b.c).lerp(new THREE.Color(0xffffff),.3),side:THREE.DoubleSide});
+ [-1,1].forEach(function(s){var sl=part(g,new THREE.BoxGeometry(1.95,.12,tw+.5),rm,s*.8,top+.75,0);sl.rotation.z=-s*.42});
+ var sh=new THREE.Shape();sh.moveTo(-1.55,0);sh.lineTo(1.55,0);sh.lineTo(0,.88);[1,-1].forEach(function(s){var tm=new THREE.Mesh(new THREE.ShapeGeometry(sh),wm);tm.position.set(0,top+.28,s*(tw/2+.02));g.add(tm)});
+ [-1.5,1.5].forEach(function(px){part(g,new THREE.CylinderGeometry(.22,.18,.5,10),new THREE.MeshStandardMaterial({color:0xf3efe6}),px,.25,2.5);part(g,new THREE.SphereGeometry(.3,8,6),new THREE.MeshStandardMaterial({color:0x4f9e5a}),px,.7,2.5)});
+ var l=label(b.n);l.position.y=top+1.8;g.add(l);b.lab=l;b.g=g;b.top=top;
+ var ring=new THREE.Mesh(new THREE.RingGeometry(2.6,2.9,40),new THREE.MeshBasicMaterial({color:0x5b3df5,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.y=.03;ring.visible=false;g.add(ring);
+ g.position.set(b.x,0,b.z);g.rotation.y=b.ry;scene.add(g);b.ring=ring;b.door=new THREE.Vector3(b.x+Math.sin(b.ry)*2.8,0,b.z+Math.cos(b.ry)*2.8);meshes.push(body)});
+
+function tree(x,z,s){var g=new THREE.Group();part(g,new THREE.CylinderGeometry(.08*s,.12*s,.9*s,6),new THREE.MeshStandardMaterial({color:0x6b4a3a}),0,.45*s,0);var lf=new THREE.MeshStandardMaterial({color:0x4f9e5a,roughness:1});part(g,new THREE.SphereGeometry(.65*s,10,8),lf,0,1.3*s,0);part(g,new THREE.SphereGeometry(.45*s,10,8),lf,.2*s,1.8*s,.1*s);g.position.set(x,0,z);scene.add(g)}
+function lamp(x,z){var g=new THREE.Group(),gm=new THREE.MeshStandardMaterial({color:0x1f5a45,roughness:.6}),d=x>0?-1:1;part(g,new THREE.CylinderGeometry(.12,.16,.35,8),gm,0,.17,0);part(g,new THREE.CylinderGeometry(.04,.06,2.6,8),gm,0,1.5,0);var arm=new THREE.Mesh(new THREE.TorusGeometry(.3,.03,6,14,Math.PI),gm);arm.position.set(d*.3,2.8,0);arm.scale.x=d;g.add(arm);var lt=new THREE.Mesh(new THREE.CylinderGeometry(.12,.08,.3,6),new THREE.MeshBasicMaterial({color:0xfff0b8}));lt.position.set(d*.6,2.55,0);g.add(lt);part(g,new THREE.ConeGeometry(.17,.14,6),gm,d*.6,2.77,0);g.position.set(x,0,z);scene.add(g)}
+var HAIR=[0xa8511f,0x2b1d14,0x6b4423,0x1b1b1b,0xd9a441,0x3a2a1c,0x8c8c92],SKIN=[0xf2c9a5,0xd9a37c,0xf0c8a0,0xb97f58,0xedc09a,0xc98f68,0xf5d3b3],SUIT=[0x2a2a2e,0x1f2a44,0x2e3a33,0x3a2f2a,0x232323,0x4a2f3d,0x2b3a4a];
+function person(a,k,inside){var G=new THREE.Group(),S=function(c){return new THREE.MeshStandardMaterial({color:c,roughness:.8})},su=S(SUIT[k%7]),sk=S(SKIN[k%7]);
+ function add(p,geo,m,x,y,z){var o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
+ var L=new THREE.Group(),R=new THREE.Group();L.position.set(-.07,.45,0);R.position.set(.07,.45,0);G.add(L);G.add(R);
+ [L,R].forEach(function(p){add(p,new THREE.BoxGeometry(.11,.4,.13),su,0,-.2,0);add(p,new THREE.BoxGeometry(.12,.06,.2),S(0x111111),0,-.43,.03)});
+ add(G,new THREE.BoxGeometry(.3,.36,.17),su,0,.63,0);add(G,new THREE.BoxGeometry(.1,.22,.01),S(0xffffff),0,.67,.09);add(G,new THREE.BoxGeometry(.035,.18,.012),S(a.c),0,.65,.1);
+ [-1,1].forEach(function(s){var ar=new THREE.Group();ar.position.set(s*.2,.77,0);add(ar,new THREE.BoxGeometry(.08,.34,.09),su,0,-.16,0);add(ar,new THREE.SphereGeometry(.045,8,6),sk,0,-.35,0);G.add(ar)});
+ add(G,new THREE.CylinderGeometry(.04,.05,.07,8),sk,0,.83,0);add(G,new THREE.SphereGeometry(.12,14,12),sk,0,.95,0);
+ var hm=S(HAIR[k%7]);for(var q=0;q<7;q++){var an=q/7*6.28;add(G,new THREE.SphereGeometry(.07,8,6),hm,Math.cos(an)*.08,1.04+(q%2)*.02,Math.sin(an)*.07-.01)}add(G,new THREE.SphereGeometry(.09,8,6),hm,0,1.07,0);
+ var ey=S(0x1d1b2e);add(G,new THREE.SphereGeometry(.014,6,6),ey,-.04,.96,.11);add(G,new THREE.SphereGeometry(.014,6,6),ey,.04,.96,.11);
+ G.userData.l=L;G.userData.r=R;G.scale.setScalar(inside?1.7:1.25);
+ if(inside){var lb=label(a.n);lb.scale.set(.9,.22,1);lb.position.y=1.28;G.add(lb)}
+ return G}
+[[-2.7,-4.8,1.1],[2.7,-2.5,1],[-2.7,1.8,1.1],[2.7,4.5,1.2],[-2.7,8.5,1],[2.7,-9.5,1.1]].forEach(function(t){tree(t[0],t[1],t[2])});
+[[-2.3,-6],[2.3,-4],[-2.3,0],[2.3,3],[-2.3,7],[2.3,-8.5]].forEach(function(p){lamp(p[0],p[1])});
+var agents=AG.map(function(a,i){
+ var m=person(a,i,false);
+ var bi=i%BL.length;m.position.copy(BL[bi].door);m.position.y=0;scene.add(m);
+ return{m:m,i:i,to:bi,wait:Math.random()*2,at:false}});
+function enter(ag){var a=AG[ag.i],b=BL[ag.to];
+ var t=a.e[Math.floor(Math.random()*a.e.length)].replace('{b}',b.n);
+ feeds[ag.to].unshift({a:a.n,t:t});feeds[ag.to].length=Math.min(feeds[ag.to].length,12);
+ var c=Math.floor(Math.random()*4);b.s[c]=Math.max(35,Math.min(95,b.s[c]+(Math.random()*6-3)));
+ if(ag.to===sel){renderScores();renderFeed()}}
+var inMode=false,ith=0,IN=null;
+function tex(w,h){var c=document.createElement('canvas');c.width=w;c.height=h;return{c:c,x:c.getContext('2d'),t:new THREE.CanvasTexture(c)}}
+function wrapT(x,t,px,py,mw,lh,max){var w=t.split(' '),l='',n=0;for(var k=0;k<w.length;k++){var s=l+w[k]+' ';if(x.measureText(s).width>mw&&l){x.fillText(l,px,py);py+=lh;l=w[k]+' ';if(++n>=max)return py}else l=s}x.fillText(l,px,py);return py+lh}
+function buildInterior(){
+ var g=new THREE.Group();g.position.set(100,0,0);scene.add(g);
+ var M=function(c,s){return new THREE.MeshStandardMaterial({color:c,roughness:.9,side:s||THREE.FrontSide})};
+ var wall=M(0xdddddd,THREE.BackSide),room=new THREE.Mesh(new THREE.BoxGeometry(12,4.5,9),[wall,wall,M(0xf4f2fa,THREE.BackSide),M(0xb08968,THREE.BackSide),wall,wall]);room.position.y=2.25;g.add(room);
+ var dk=M(0x2b2745),rug=part(g,new THREE.PlaneGeometry(5,3),M(0x3d3766),0,.02,-.5);rug.rotation.x=-Math.PI/2;
+ part(g,new THREE.BoxGeometry(3,1.1,1),dk,-3,.55,-3);part(g,new THREE.BoxGeometry(3.2,.08,1.2),M(0xf4f2fa),-3,1.14,-3);
+ part(g,new THREE.BoxGeometry(.5,2.8,4),dk,-5.6,1.4,.5);
+ var items=[];for(var r=0;r<3;r++)for(var c=0;c<3;c++)items.push(part(g,new THREE.BoxGeometry(.35,.4,.9),M(0xffffff),-5.3,.7+r*.85,-.8+c*1.3));
+ part(g,new THREE.CylinderGeometry(.35,.28,.6,12),M(0xa86a4a),5,.3,3);part(g,new THREE.SphereGeometry(.6,10,8),M(0x4f9e5a),5,1.1,3);
+ [-3,0,3].forEach(function(x){var b=new THREE.Mesh(new THREE.BoxGeometry(1.2,.06,.6),new THREE.MeshBasicMaterial({color:0xfff7dc}));b.position.set(x,4.46,0);g.add(b)});
+ var pl=new THREE.PointLight(0xfff1d6,1.1,18);pl.position.set(0,3.9,0);g.add(pl);
+ var ps=tex(640,360),ns=tex(512,320);
+ var p1=new THREE.Mesh(new THREE.PlaneGeometry(5.2,2.925),new THREE.MeshBasicMaterial({map:ps.t}));p1.position.set(0,2.4,-4.46);g.add(p1);
+ var p2=new THREE.Mesh(new THREE.PlaneGeometry(3.6,2.25),new THREE.MeshBasicMaterial({map:ns.t}));p2.position.set(5.96,2.3,-1);p2.rotation.y=-Math.PI/2;g.add(p2);
+ var av=AG.map(function(a,k){var s=person(a,k,true);s.visible=false;g.add(s);return s});
+ IN={wall:wall,items:items,ps:ps,ns:ns,av:av,t:0}}
+function drawProduct(b){var x=IN.ps.x,c=new THREE.Color(b.c),gr=x.createLinearGradient(0,0,640,360);gr.addColorStop(0,c.getStyle());gr.addColorStop(1,'#1d1b2e');x.fillStyle=gr;x.fillRect(0,0,640,360);
+ x.fillStyle='#fff';x.font='bold 60px Sora,sans-serif';x.fillText(b.n,36,100);x.font='28px Sora,sans-serif';x.fillText(b.t,36,148);
+ x.fillStyle='rgba(255,255,255,.18)';x.fillRect(36,190,300,90);x.fillStyle='#fff';x.font='bold 40px Sora,sans-serif';x.fillText('\u20B9499 / month',52,250);
+ x.fillStyle='#fff';x.fillRect(36,300,200,40);x.fillStyle='#1d1b2e';x.font='bold 22px Sora,sans-serif';x.fillText('Start free',80,328);IN.ps.t.needsUpdate=true}
+function drawNotes(){var x=IN.ns.x,f=feeds[sel];x.fillStyle='#14102a';x.fillRect(0,0,512,320);x.fillStyle='#fff';x.font='bold 28px Sora,sans-serif';x.fillText('Live agent notes',24,44);x.font='20px Sora,sans-serif';x.fillStyle='#e8e4ff';
+ var y=84;if(!f.length)x.fillText('Waiting for agents...',24,y);f.slice(0,4).forEach(function(e){y=wrapT(x,e.a+': '+e.t,24,y,464,26,2)+6});IN.ns.t.needsUpdate=true}
+function themeIn(i){var b=BL[i],c=new THREE.Color(b.c);IN.wall.color.copy(c).lerp(new THREE.Color(0xffffff),.7);IN.items.forEach(function(m,k){m.material.color.copy(c).offsetHSL(k*.03,0,(k%3-1)*.08)});drawProduct(b);drawNotes()}
+function updIn(now){var p=0;IN.av.forEach(function(s,k){var ag=agents[k],on=ag.to===sel&&ag.at;s.visible=on;if(on){s.position.set(-2.4+p*1.2,Math.abs(Math.sin(now/300+k))*.02,-1.8);p++}});if(now-IN.t>1000){IN.t=now;drawNotes()}}
+buildInterior();
+var API=false;fetch('/api/health').then(function(r){API=r.ok;if(API)$('runSt').textContent='Asli test on hai: URL daaloge to agents site ko sach me kholkar test karenge.'}).catch(function(){});
+function startRun(b,i,tok){var st=$('runSt');st.textContent='Test shuru ho raha hai...';
+ fetch('/api/runs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:b.url,verify_token:tok||null,skip_verify:!tok})}).then(function(r){return r.json().then(function(d){if(!r.ok)throw new Error(d.detail||'error');return d})}).then(function(d){b.runId=d.id;poll(b,i,d.id)}).catch(function(e){st.textContent='Test nahi chala: '+e.message})}
+function poll(b,i,id){fetch('/api/runs/'+id).then(function(r){return r.json()}).then(function(d){
+ if(d.status==='done'){var rp=d.report,sc=rp.scores||{};b.s=['UX','Pricing','Trust','Marketing'].map(function(c,k){var v=sc[c]?Number(sc[c].score):NaN;return isFinite(v)?Math.max(0,Math.min(100,v)):b.s[k]});sums[i]=(rp.summary||[]).join(' ');feeds[i]=(rp.feed||[]).slice(0,12).map(function(e){return{a:String(e.agent||'Agent'),t:String(e.text||'')}});$('runSt').textContent='Asli report aa gayi. Ye AI ka pehla feedback hai, asli users ka replacement nahi.';if(sel===i)renderHead();return}
+ if(d.status==='error'){$('runSt').textContent='Test fail: '+d.error;return}
+ $('runSt').textContent='Status: '+d.status+'...';setTimeout(function(){poll(b,i,id)},2500)}).catch(function(){$('runSt').textContent='Server se connection toot gaya.'})}
+$('start').onclick=function(){$('intro').classList.add('hide');tr=17;tH=8};
+$('claimGo').onclick=function(){var n=$('cn').value.trim();if(!n)return;var b=BL[sel];b.n=n;b.t=$('ct').value.trim()||'New startup';b.url=$('cu').value.trim();b.s=[50,50,50,50];feeds[sel]=[];sums[sel]='Agents aa rahe hain. Pehli report ka intezaar.';b.g.remove(b.lab);b.lab=label(b.n);b.lab.position.y=b.top+1.8;b.g.add(b.lab);[0,2].forEach(function(k){agents[k].to=sel;agents[k].wait=0;agents[k].at=false});renderHead();$('claim').open=false;if(API&&b.url)startRun(b,sel,$('cv').value.trim());['cn','ct','cu','cv'].forEach(function(i){$(i).value=''})};
+$('nwGen').onclick=function(){var n=$('nwName').value.trim();if(!n)return;var t='distill '+n+' (standard tier)';$('nwCmd').textContent=t;$('nwCmd').hidden=false;try{navigator.clipboard.writeText(t);$('nwSt').textContent='Command copy ho gaya. Claude me chalao.'}catch(e){$('nwSt').textContent='Upar wala command copy karke Claude me chalao.'}};
+$('nwAdd').onclick=function(){var n=$('nwAn').value.trim(),s=$('nwAs').value.trim().slice(0,110);if(!n||!s)return;if(AG.length>=9){$('nwSt').textContent='Abhi ke liye 3 advisor tak.';return}
+ var k=AG.length,a={n:n,r:'Advisor',c:[0xb084ff,0xff9f5a,0x5ad1ff][k%3],
+  e:['looked at {b} through the '+n+' lens','asked what {b} must win at, in one thing','flagged the riskiest assumption behind {b}'],
+  a:[n+' lens (aapke diye summary se: "'+s+'"): pehle ye pucho ki {b} kis ek cheez me sabse behtar hona chahiye.','Is lens se {b} ka sabse kamzor assumption pehle test karo, baaki baad me. Ye simulated jawab hai.']};
+ AG.push(a);var ag={m:person(a,k,false),i:k,to:sel,wait:0,at:false};ag.m.position.copy(BL[sel].door);ag.m.position.y=0;scene.add(ag.m);agents.push(ag);
+ var iv=person(a,k,true);iv.visible=false;IN.av[0].parent.add(iv);IN.av.push(iv);
+ agentSel=k;renderChips();['nwAn','nwAs'].forEach(function(i){$(i).value=''});$('nwSt').textContent=n+' advisor ab city me hai. Ask the agents me chuno.'};
+$('enter').onclick=function(){inMode=!inMode;if(inMode)themeIn(sel);$('enter').textContent=inMode?'Bahar aao':'Andar jao';$('hint').textContent=inMode?'Drag to look around.':'Drag to rotate. Tap a building.'};
+var tmp=new THREE.Vector3();
+function step(dt){agents.forEach(function(ag){
+ if(ag.wait>0){ag.wait-=dt;if(ag.wait<=0){ag.at=false;var n;do{n=Math.floor(Math.random()*BL.length)}while(n===ag.to);ag.to=n}return}
+ var tg=BL[ag.to].door;tmp.set(tg.x-ag.m.position.x,0,tg.z-ag.m.position.z);var d=tmp.length();
+ if(d<.2){if(!ag.at){ag.at=true;ag.wait=3+Math.random()*3;enter(ag)}return}
+ tmp.normalize();ag.m.rotation.y=Math.atan2(tmp.x,tmp.z);tmp.multiplyScalar(Math.min(d,1.8*dt));ag.m.position.add(tmp);var ph=performance.now()/180+ag.i;ag.m.position.y=Math.abs(Math.sin(ph))*.03;ag.m.userData.l.rotation.x=Math.sin(ph)*.7;ag.m.userData.r.rotation.x=-Math.sin(ph)*.7})}
+
+var th=.9,rad=30,camH=18,tr=30,tH=18,drag=null,moved=0;
+var el=ren.domElement;
+el.addEventListener('pointerdown',function(e){drag={x:e.clientX};moved=0;el.setPointerCapture(e.pointerId)});
+el.addEventListener('pointermove',function(e){if(!drag)return;var dx=e.clientX-drag.x;drag.x=e.clientX;moved+=Math.abs(dx);if(inMode)ith=Math.max(-1.3,Math.min(1.3,ith+dx*.008));else th-=dx*.008});
+el.addEventListener('pointerup',function(e){drag=null;if(moved<6&&!inMode){var r=el.getBoundingClientRect();
+ var v=new THREE.Vector2((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height*2-1));
+ var rc=new THREE.Raycaster();rc.setFromCamera(v,cam);var h=rc.intersectObjects(meshes);if(h.length)select(h[0].object.userData.i)}});
+addEventListener('resize',function(){W=stage.clientWidth;H=stage.clientHeight;ren.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});
+var last=performance.now();
+function loop(now){var dt=Math.min((now-last)/1000,.1);last=now;
+ if(!drag&&!matchMedia('(prefers-reduced-motion:reduce)').matches)th+=dt*.05;
+ if(inMode){cam.position.set(100,1.7,3.6);cam.lookAt(100+Math.sin(ith)*6,1.7,3.6-Math.cos(ith)*6);updIn(now)}else{rad+=(tr-rad)*Math.min(1,dt*2);camH+=(tH-camH)*Math.min(1,dt*2);cam.position.set(Math.sin(th)*rad,camH,Math.cos(th)*rad);cam.lookAt(0,2.5,0)}
+ BL.forEach(function(b,i){b.ring.visible=i===sel});
+ step(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
+renderHead();renderChips();
+for(var k=0;k<AG.length;k++){enter({i:k,to:k%BL.length})}
+renderFeed();
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
